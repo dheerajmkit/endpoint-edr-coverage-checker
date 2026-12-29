@@ -1,0 +1,21 @@
+hostname,os,department,agent_version,last_seen,policy_applied,sensor_health
+ws-eng-001,Windows 11,Engineering,7.4.2,2026-12-10,standard,healthy
+ws-eng-002,Windows 11,Engineering,7.3.1,2026-12-09,standard,healthy
+ws-eng-003,Windows 11,Engineering,,,, 
+lt-fin-001,macOS 15,Finance,7.3.5,2026-12-09,standard,healthy
+lt-fin-002,macOS 15,Finance,7.2.0,2026-11-28,standard,degraded
+ws-fin-003,Windows 10,Finance,7.4.0,2026-12-08,strict,healthy
+srv-it-001,Windows 11,IT,7.4.1,2026-12-10,strict,healthy
+srv-it-002,Windows 11,IT,7.1.0,2026-12-02,strict,degraded
+ws-it-003,Windows 10,IT,,,,offline
+lt-sec-001,macOS 15,Security,7.3.2,2026-12-10,strict,healthy
+ws-sec-002,Windows 11,Security,7.4.0,2026-11-15,strict,healthy
+srv-sec-003,Ubuntu 24.04,Security,7.2.3,2026-12-09,strict,healthy
+ws-hr-001,Windows 11,HR,7.4.2,2026-12-09,standard,healthy
+lt-hr-002,macOS 15,HR,,,baseline,
+ws-sales-001,Windows 10,Sales,7.3.9,2026-12-10,standard,healthy
+ws-sales-002,Windows 11,Sales,7.4.0,2026-12-10,,healthy
+srv-dev-001,RHEL 9,DevOps,7.2.1,2026-12-09,strict,healthy
+ws-dev-002,Ubuntu 24.04,DevOps,7.1.5,2026-10-20,standard,degraded
+lt-legal-001,macOS 15,Legal,7.3.0,2026-12-07,baseline,healthy
+ws-legal-002,Windows 11,Legal,6.9.4,2026-12-10,baseline,degraded
