@@ -1,9 +1,9 @@
 # endpoint-edr-coverage-checker
 
 Reads a CSV export of endpoints and produces an EDR agent coverage
-report: unenrolled hosts, stale sensors (unseen 7+ days), and policy
-gaps, with per-OS and per-department breakdowns and a prioritized
-remediation list.
+report: unenrolled hosts, stale sensors (unseen 7+ days), outdated
+sensor versions, and policy gaps, with per-OS and per-department
+breakdowns, per-host risk scores, and a prioritized remediation list.
 
 This is a **personal portfolio project** exploring endpoint-security
 reporting and security automation. It is a learning exercise, not a
@@ -32,15 +32,40 @@ Input CSV columns:
 The exit code is `1` when unenrolled hosts or stale critical hosts are
 found and `0` otherwise, so the report can gate a review workflow.
 
-## What it reports (day 1)
+Machine-readable output is available with `--json`:
+
+```bash
+python3 run.py --json samples/endpoints-sample.csv > report.json
+```
+
+## Features
+
+- **Enrollment math** — overall and per-OS / per-department sensor
+  enrollment percentages from a plain CSV export.
+- **Staleness analysis** — enrolled hosts unseen for 7+ days (or never)
+  count as stale, with critical hosts called out separately.
+- **Sensor-version policy** — each OS has a minimum sensor version
+  (Windows 11/10: `7.4.0`, macOS 15: `7.3.0`, Ubuntu 24.04 / RHEL 9:
+  `7.2.0`); hosts below it are listed as outdated.
+- **Risk scoring** — every host gets a 0–100 score and a severity band:
+  critical host unenrolled or stale is critical, plain unenrolled is
+  high, stale or outdated is medium, policy gap or degraded health
+  is low.
+- **JSON output** (`--json`) with the full stats, remediation list, and
+  per-host risk scores for piping into other tools.
+
+## What it reports
 
 - Overall EDR sensor enrollment percentage
-- Per-OS and per-department coverage breakdowns
+- Per-OS and per-department coverage breakdowns (enrolled, stale,
+  outdated, unenrolled, policy gaps, degraded)
 - Unenrolled hosts (no sensor installed)
 - Stale sensors (enrolled hosts unseen for 7+ days)
 - Stale critical hosts (IT, Security, DevOps, or `srv-` servers)
+- Outdated sensors (below the minimum version for their OS)
 - Policy gaps (enrolled hosts with no sensor policy applied)
 - A prioritized remediation list (critical + unenrolled first)
+- Per-host risk scores with severity counts
 
 "Critical" here is a documented heuristic for the sample dataset:
 departments `IT`, `Security`, `DevOps`, plus `srv-` servers. A real
@@ -50,20 +75,19 @@ itself.
 ## Layout
 
 ```
-run.py                  # CLI: python3 run.py <endpoints.csv>
+run.py                  # CLI: python3 run.py [--json] <endpoints.csv>
 edr/
   __init__.py
   loader.py             # CSV loading into stable endpoint dicts
   coverage.py           # enrollment math, staleness, policy gaps
-  report.py             # plain-text report rendering
+  versions.py           # minimum sensor version per OS, version compare
+  scoring.py            # per-host risk scores and severity bands
+  report.py             # plain-text and JSON report rendering
 samples/
   endpoints-sample.csv  # 20 realistic fake endpoints across 8 departments
 ```
 
 ## Roadmap
 
-- **Day 2:** sensor-version policy checks (minimum version per OS),
-  per-host risk scoring, richer per-department breakdowns, and JSON
-  output (`--json`).
 - **Day 3:** pytest unit tests, usage docs, and a sample remediation
   playbook.

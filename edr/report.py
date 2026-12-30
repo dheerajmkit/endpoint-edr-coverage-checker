@@ -1,4 +1,5 @@
-"""Plain-text EDR coverage report rendering."""
+"""Plain-text and JSON EDR coverage report rendering."""
+import json
 
 
 def _breakdown_lines(title, groups):
@@ -8,8 +9,9 @@ def _breakdown_lines(title, groups):
         lines.append(
             f"- {name}: {entry['enrolled']}/{entry['total']} enrolled "
             f"({entry['enrollment_pct']}%), {entry['stale']} stale, "
-            f"{entry['unenrolled']} unenrolled, "
-            f"{entry['policy_gaps']} policy gaps")
+            f"{entry['outdated']} outdated, {entry['unenrolled']} "
+            f"unenrolled, {entry['policy_gaps']} policy gaps, "
+            f"{entry['degraded']} degraded")
     return lines
 
 
@@ -40,6 +42,11 @@ def to_text(stats, remediation):
     for name in stats["stale_critical"]:
         lines.append(f"- {name}")
     lines.append("")
+    lines.append("## Outdated sensors (below OS minimum version) — "
+                 f"{len(stats['outdated'])}")
+    for name in stats["outdated"]:
+        lines.append(f"- {name}")
+    lines.append("")
     lines.append(f"## Policy gaps (no policy applied) — "
                  f"{len(stats['policy_gaps'])}")
     for name in stats["policy_gaps"]:
@@ -49,3 +56,26 @@ def to_text(stats, remediation):
     for rank, (hostname, reason) in enumerate(remediation, start=1):
         lines.append(f"{rank}. {hostname} — {reason}")
     return "\n".join(lines) + "\n"
+
+
+def to_json(stats, remediation, scored):
+    """Render the full report (stats, remediation, risk scores) as JSON."""
+    return json.dumps({
+        "summary": {
+            "total": stats["total"],
+            "enrolled": stats["enrolled"],
+            "enrollment_pct": stats["enrollment_pct"],
+        },
+        "operating_systems": stats["operating_systems"],
+        "departments": stats["departments"],
+        "unenrolled": stats["unenrolled"],
+        "stale": stats["stale"],
+        "stale_critical": stats["stale_critical"],
+        "outdated": stats["outdated"],
+        "policy_gaps": stats["policy_gaps"],
+        "remediation": [
+            {"hostname": hostname, "reason": reason}
+            for hostname, reason in remediation
+        ],
+        "risk_scores": scored,
+    }, indent=2) + "\n"

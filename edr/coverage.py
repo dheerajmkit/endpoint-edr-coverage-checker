@@ -7,6 +7,8 @@ inventory or CMDB itself.
 """
 from datetime import date
 
+from .versions import is_outdated
+
 CRITICAL_DEPARTMENTS = {"IT", "Security", "DevOps"}
 
 STALE_DAYS = 7
@@ -57,13 +59,14 @@ def _pct(part, whole):
 
 
 def _breakdown(endpoints, key, today):
-    """Per-group counts: total, enrolled, unenrolled, stale, policy gaps."""
+    """Per-group counts: total, enrolled, unenrolled, stale, outdated,
+    policy gaps, and degraded sensors."""
     groups = {}
     for endpoint in endpoints:
         entry = groups.setdefault(
             endpoint[key],
             {"total": 0, "enrolled": 0, "unenrolled": 0, "stale": 0,
-             "policy_gaps": 0})
+             "outdated": 0, "policy_gaps": 0, "degraded": 0})
         entry["total"] += 1
         if is_enrolled(endpoint):
             entry["enrolled"] += 1
@@ -71,8 +74,12 @@ def _breakdown(endpoints, key, today):
             entry["unenrolled"] += 1
         if is_stale(endpoint, today):
             entry["stale"] += 1
+        if is_outdated(endpoint):
+            entry["outdated"] += 1
         if has_policy_gap(endpoint):
             entry["policy_gaps"] += 1
+        if endpoint["sensor_health"] == "degraded":
+            entry["degraded"] += 1
     for entry in groups.values():
         entry["enrollment_pct"] = _pct(entry["enrolled"], entry["total"])
     return groups
@@ -95,6 +102,8 @@ def compute_coverage(endpoints, today=None):
             if is_critical(e) and is_stale(e, today)),
         "policy_gaps": sorted(e["hostname"] for e in endpoints
                               if has_policy_gap(e)),
+        "outdated": sorted(e["hostname"] for e in endpoints
+                           if is_outdated(e)),
         "operating_systems": _breakdown(endpoints, "os", today),
         "departments": _breakdown(endpoints, "department", today),
     }
@@ -108,11 +117,17 @@ def _remediation_priority(endpoint, today):
         return (1, "critical host, sensor stale (unseen 7+ days)")
     if not is_enrolled(endpoint):
         return (2, "no EDR sensor installed")
+    if is_critical(endpoint) and is_outdated(endpoint):
+        return (3, "critical host, outdated sensor version "
+                   f"{endpoint['agent_version']}")
     if is_stale(endpoint, today):
-        return (3, "sensor stale (unseen 7+ days)")
+        return (4, "sensor stale (unseen 7+ days)")
+    if is_outdated(endpoint):
+        return (5, "outdated sensor version "
+                   f"{endpoint['agent_version']}")
     if has_policy_gap(endpoint):
-        return (4, "no sensor policy applied")
-    return (5, "covered")
+        return (6, "no sensor policy applied")
+    return (7, "covered")
 
 
 def remediation_list(endpoints, today=None):
@@ -120,7 +135,7 @@ def remediation_list(endpoints, today=None):
     ranked = []
     for endpoint in endpoints:
         priority, reason = _remediation_priority(endpoint, today)
-        if priority < 5:
+        if priority < 7:
             ranked.append((priority, endpoint["hostname"], reason))
     ranked.sort()
     return [(hostname, reason) for _, hostname, reason in ranked]
