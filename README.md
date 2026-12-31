@@ -72,6 +72,19 @@ departments `IT`, `Security`, `DevOps`, plus `srv-` servers. A real
 deployment would source criticality from the asset inventory or CMDB
 itself.
 
+## Try it
+
+```bash
+python3 run.py samples/endpoints-sample.csv        # text report + risk scores
+python3 run.py --json samples/endpoints-sample.csv # JSON report
+python3 -m pytest tests/ -v                        # unit tests
+```
+
+See [docs/USAGE.md](docs/USAGE.md) for the input format, staleness
+rules, version policy, and risk-scoring ladder, and
+[examples/remediation-playbook.md](examples/remediation-playbook.md) for
+a sample remediation workflow.
+
 ## Layout
 
 ```
@@ -85,9 +98,7 @@ edr/
   report.py             # plain-text and JSON report rendering
 samples/
   endpoints-sample.csv  # 20 realistic fake endpoints across 8 departments
+tests/                  # pytest unit tests
+docs/USAGE.md           # full usage guide
+examples/               # sample remediation playbook
 ```
-
-## Roadmap
-
-- **Day 3:** pytest unit tests, usage docs, and a sample remediation
-  playbook.
